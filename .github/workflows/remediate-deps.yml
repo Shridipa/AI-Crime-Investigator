@@ -6,6 +6,9 @@ on:
       - quality/phase-4-security-accessibility
     paths:
       - ".github/workflows/remediate-deps.yml"
+  pull_request:
+    branches:
+      - refactor/phase-3-project-structure
   workflow_dispatch:
 
 permissions:
