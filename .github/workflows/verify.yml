@@ -8,12 +8,28 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run lint
       - run: npm run test
       - run: npm run build
+
+  dependency-audit:
+    # Keep the existing verification gate independent while exposing current
+    # advisories. This job is intentionally non-blocking until dependencies
+    # can be upgraded and validated as a separate, reviewed change.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Report dependency advisories
+        run: npm audit --audit-level=high
