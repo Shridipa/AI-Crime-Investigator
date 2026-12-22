@@ -18,20 +18,29 @@ describe("evidence-linked suspect model", () => {
   it.each(games.map((game) => [game.title, game] as const))(
     "%s: an exonerating clue lowers the linked suspect's score",
     (_title, game) => {
+      // Resolve the link against this case's actual suspect roster. This prevents
+      // an unrelated/stale suspect ID in clue metadata from becoming the test target.
       const exonerating = game.clues.find((clue) =>
-        Object.values(clue.links).some((link) => link <= -0.1),
-      )!;
-      const [clearedSuspectId] = Object.entries(exonerating.links).find(([, link]) => link <= -0.1)!;
+        game.suspects.some((suspect) => (clue.links[suspect.id] ?? 0) <= -0.1),
+      );
+      expect(exonerating, `Expected an exonerating clue in ${game.title}`).toBeDefined();
+      const clearedSuspect = game.suspects.find(
+        (suspect) => (exonerating!.links[suspect.id] ?? 0) <= -0.1,
+      );
+      expect(clearedSuspect, `Expected a valid exonerated suspect in ${game.title}`).toBeDefined();
+
       const without = analyzeSuspects(
         game.suspects,
-        game.clues.filter((clue) => clue.id !== exonerating.id),
+        game.clues.filter((clue) => clue.id !== exonerating!.id),
         {},
-      ).find((row) => row.id === clearedSuspectId)!;
+      ).find((row) => row.id === clearedSuspect!.id);
       const withClue = analyzeSuspects(game.suspects, game.clues, {}).find(
-        (row) => row.id === clearedSuspectId,
-      )!;
-      expect(withClue.probability).toBeLessThan(without.probability);
-      expect(withClue.explanation).toContain(`−${exonerating.title}`);
+        (row) => row.id === clearedSuspect!.id,
+      );
+      expect(without, `Expected baseline score for ${clearedSuspect!.id}`).toBeDefined();
+      expect(withClue, `Expected score with exonerating clue for ${clearedSuspect!.id}`).toBeDefined();
+      expect(withClue!.probability).toBeLessThan(without!.probability);
+      expect(withClue!.explanation).toContain(`−${exonerating!.title}`);
     },
   );
 
