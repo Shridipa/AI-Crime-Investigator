@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { games } from "../App";
+import { games } from "./caseData";
 import { analyzeSuspects, type Clue, type InterviewEvidence } from "./ml";
 
 describe("evidence-linked suspect model", () => {

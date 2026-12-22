@@ -1,6 +1,19 @@
-# CASEFILE 09 — The Ashcombe Murder
+# CASEFILE COLLECTION
 
-A playable fictional detective thriller built with React, TypeScript, Vite and an offline machine-learning prototype.
+A three-case, playable fictional detective anthology built with React, TypeScript and Vite. Investigate scenes, interview suspects, pin evidence, and use a local machine-learning prototype to compare suspect/evidence fit.
+
+## Cases
+
+- **Case 09 — The Ashcombe Murder:** a locked gallery, a missing ledger and a disputed alibi.
+- **Case 14 — Blackwater Protocol:** an isolated coastal mystery.
+- **Last Train to Vesper:** a railway mystery with a tightly constrained timeline.
+
+Each case has an authored story solution. The model receives selected evidence and interview signals, not the culprit identifier. The player's final accusation is checked against the story solution separately from model scoring.
+
+## Requirements
+
+- Node.js 20 or newer
+- npm
 
 ## Run locally
 
@@ -9,28 +22,41 @@ npm install
 npm run dev
 ```
 
-The core case does not require a Gemini key or paid API.
+The current development script starts the Express/Vite server in `server.ts`. The browser-based case investigation and ML prototype do not require a Gemini API key. Optional server-side Gemini functionality is disabled when `GEMINI_API_KEY` is not configured.
 
-## Play loop
+## Verification
 
-1. Read the incident briefing.
-2. Inspect eight crime-scene hotspots and collect clues.
-3. Interview three suspects and unlock additional statements.
-4. Pin evidence to your case board.
-5. Run suspect analysis and submit a final accusation.
+```bash
+npm run lint
+npm test
+npm run build
+```
 
-The authored story has a fixed solution (Leon Vale). Model ranking is advisory and does not determine the culprit.
+## Gameplay
 
-## ML prototype and limitations
+1. Read the case briefing.
+2. Search the scene and reveal evidence.
+3. Interview the three persons of interest.
+4. Pin at least two discovered clues to the evidence board.
+5. Run the local model and review its evidence-linked explanations.
+6. Submit your own accusation and review the key clues found and missed.
 
-`src/game/ml.ts` trains a Gaussian Naive Bayes classifier in-browser from 420 seeded, generated fictional records. It scores five evidence-derived features. The culprit label is used only to train the synthetic records and is never supplied to inference.
+Investigation progress is saved in browser localStorage. Resetting the case starts a fresh investigation.
 
-This is an educational prototype, **not a validated forensic model**. The synthetic records are simplistic and do not represent real crime data. Scores are not calibrated real-world probabilities and must not be interpreted as evidence of guilt.
+## Machine-learning limitations
 
-## Next milestones
+`src/game/ml.ts` implements a Gaussian Naive Bayes-style prototype trained on seeded synthetic fictional records. Its rankings are investigative hints for this game only. They are not calibrated probabilities, forensic conclusions, or validated real-world crime predictions. Synthetic data does not represent real criminal behaviour.
 
-- Persist progress and case history with SQLite.
-- Add graph-based evidence links and timeline reconstruction.
-- Test clue gating, interview state, feature extraction, deterministic inference and verdict handling.
-- Add more authored cases with consistent clue-to-solution logic.
-- Replace the illustrative scene art with commissioned artwork and optional sound design.
+## Project structure
+
+- `src/App.tsx` — application flow and screen composition.
+- `src/game/types.ts` — shared case and gameplay types.
+- `src/game/caseData.ts` — authored case content.
+- `src/game/ml.ts` — local evidence-linked model.
+- `src/game/ml.test.ts` — model regression tests.
+- `src/index.css` — application styling.
+- `server.ts` — Express/Vite development and optional API server.
+
+## Security and data
+
+No real-world personal or criminal data is used by the fictional case model. Browser investigation state is stored locally in the current browser profile; clearing site data removes saved progress.
