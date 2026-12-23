@@ -75,3 +75,52 @@ export async function analyzeSuspects(
   }
   return (await response.json()) as AnalysisResponse;
 }
+
+
+export type AssistantReviewResponse = {
+  mode: "local-ollama" | "offline-structured" | "offline-fallback";
+  summary: string;
+  claims: Array<{
+    suspect_id?: string;
+    suspect_name?: string;
+    question?: string;
+    claim?: string;
+  }>;
+  inconsistencies: string[];
+  follow_up_questions: string[];
+};
+
+export async function reviewInterviewNotes(
+  game: Game,
+  selectedClues: Clue[],
+  answers: Record<string, InterviewPrompt[]>,
+): Promise<AssistantReviewResponse> {
+  const interviews = Object.entries(answers).flatMap(([suspectId, responses]) => {
+    const suspect = game.suspects.find((item) => item.id === suspectId);
+    return responses.map((response) => ({
+      suspect_id: suspectId,
+      suspect_name: suspect?.name ?? suspectId,
+      question: response.prompt,
+      answer: response.answer,
+      contradiction: response.contradiction,
+      note: response.note,
+    }));
+  });
+  const response = await fetch(API_BASE.replace(/\\/+$/, "") + "/api/v1/assistant/review", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      case_id: game.id,
+      evidence_titles: selectedClues.map((clue) => clue.title),
+      interviews,
+    }),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const detail = body && typeof body.detail === "string"
+      ? body.detail
+      : "Python interview-review service is unavailable.";
+    throw new Error(detail);
+  }
+  return (await response.json()) as AssistantReviewResponse;
+}
