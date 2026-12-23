@@ -57,7 +57,7 @@ export function buildAnalysisPayload(
 }
 
 async function requestPythonApi(path: string, init: RequestInit): Promise<Response> {
-  const url = API_BASE.replace(/\\/+$/, "") + path;
+  const url = API_BASE.replace(/\/+$/, "") + path;
   let response: Response;
   try {
     response = await fetch(url, init);
