@@ -4,7 +4,6 @@ import asyncio
 
 import pandas as pd
 import pytest
-
 from backend.app import AnalysisRequest, app
 from backend.assistant import review_interviews
 from backend.ml import build_feature_rows, train_and_compare

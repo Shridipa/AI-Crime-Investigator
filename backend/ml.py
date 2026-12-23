@@ -276,7 +276,7 @@ def train_and_compare(dataset_path: str | Path, output_dir: str | Path = MODEL_D
     report = {
         "selected_model": selected_name,
         "case_count": int(frame["case_id"].nunique()),
-        "row_count": int(len(frame)),
+        "row_count": len(frame),
         "validation": "GroupKFold by case_id",
         "models": results,
         "warning": "Synthetic or tiny datasets do not demonstrate real-world crime prediction performance.",
