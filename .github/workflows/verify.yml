@@ -1,18 +1,51 @@
-name: Build and typecheck
+name: Build, test and typecheck
+
 on:
   push:
-    branches: [main, feature/playable-noir-investigation]
+    branches: [main, feature/playable-noir-investigation, 'fix/**', 'refactor/**', 'quality/**', 'feat/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'fix/**', 'refactor/**', 'quality/**']
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run test
       - run: npm run build
+
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install Python backend and test dependencies
+        run: pip install -e "backend[dev,advanced]"
+      - name: Lint Python
+        run: ruff check backend
+      - name: Test Python API and evidence pipeline
+        run: python -m pytest backend/tests -q
+
+  dependency-audit:
+    # Keep the existing audit report separate from build and test verification.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Report dependency advisories
+        run: npm audit --audit-level=high
