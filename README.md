@@ -1,62 +1,70 @@
-# CASEFILE COLLECTION
+# CASEFILE COLLECTION — Evidence Intelligence
 
-A three-case, playable fictional detective anthology built with React, TypeScript and Vite. Investigate scenes, interview suspects, pin evidence, and use a local machine-learning prototype to compare suspect/evidence fit.
+A fictional, three-case detective anthology with a React investigation interface and a Python-first ML/AI backend.
 
-## Cases
+## Architecture
 
-- **Case 09 — The Ashcombe Murder:** a locked gallery, a missing ledger and a disputed alibi.
-- **Case 14 — Blackwater Protocol:** an isolated coastal mystery.
-- **Last Train to Vesper:** a railway mystery with a tightly constrained timeline.
-
-Each case has an authored story solution. The model receives selected evidence and interview signals, not the culprit identifier. The player's final accusation is checked against the story solution separately from model scoring.
-
-## Requirements
-
-- Node.js 20 or newer
-- npm
+- React, TypeScript and Vite own the game screens, authored story content and saved investigation state.
+- FastAPI owns evidence feature engineering, model training, model comparison, inference and the AI-assistant endpoint.
+- The ML training pipeline compares Gaussian Naive Bayes, Random Forest and XGBoost using GroupKFold by case ID. A winning model is saved only after reviewed training data is supplied.
+- An optional local Ollama integration reviews interview claims and suggests neutral follow-up questions. Without Ollama, the service identifies its limited offline structured mode.
+- Explanations cite the selected clue titles that raised or lowered each suspect's score.
 
 ## Run locally
 
-```bash
+Terminal 1 — Python API:
+
+\`\`\`bash
+python -m venv .venv
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+pip install -e "backend[dev,advanced]"
+uvicorn backend.app:app --reload --port 8000
+\`\`\`
+
+Terminal 2 — React game:
+
+\`\`\`bash
 npm install
 npm run dev
-```
+\`\`\`
 
-The current development script starts the Express/Vite server in `server.ts`. The browser-based case investigation and ML prototype do not require a Gemini API key. Optional server-side Gemini functionality is disabled when `GEMINI_API_KEY` is not configured.
+Open the Vite URL shown in the terminal. The Python API health check is http://127.0.0.1:8000/health and API documentation is at http://127.0.0.1:8000/docs.
 
-## Verification
+## Train and compare models
 
-```bash
-npm run lint
-npm test
-npm run build
-```
+Prepare backend/data/training.csv using backend/data/training_template.csv as the schema, then run from the repository root:
 
-## Gameplay
+\`\`\`bash
+python -m backend.train --data backend/data/training.csv
+\`\`\`
 
-1. Read the case briefing.
-2. Search the scene and reveal evidence.
-3. Interview the three persons of interest.
-4. Pin at least two discovered clues to the evidence board.
-5. Run the local model and review its evidence-linked explanations.
-6. Submit your own accusation and review the key clues found and missed.
+Training rows represent a suspect in a fictional case. The label is used only during offline training; the inference API rejects culprit_id and guilty fields. Validation holds out whole case IDs.
 
-Investigation progress is saved in browser localStorage. Resetting the case starts a fresh investigation.
+Until adequate, reviewed data is available, the API uses a transparent evidence-weighted baseline and explicitly labels it as not being an ML prediction. Model scores are not calibrated probabilities.
 
-## Machine-learning limitations
+## Evidence needed
 
-`src/game/ml.ts` implements a Gaussian Naive Bayes-style prototype trained on seeded synthetic fictional records. Its rankings are investigative hints for this game only. They are not calibrated probabilities, forensic conclusions, or validated real-world crime predictions. Synthetic data does not represent real criminal behaviour.
+The most useful input is a structured evidence ledger, not only a story paragraph. For each clue, collect:
 
-## Project structure
+1. **Identity and provenance:** evidence ID, case ID, clue type, discovery location, collection time, collector/source and chain-of-custody status.
+2. **Observed facts:** what was directly observed or measured, original timestamp/time zone, device or instrument used, and uncertainty/quality notes. Keep observations separate from interpretations.
+3. **Reliability:** source reliability, contamination or tampering concerns, independent verification and how it was verified.
+4. **Suspect relationship:** suspect ID, whether the clue implicates/exonerates/is neutral, strength from 0–1, affected feature (motive, opportunity, alibi, witness or corroboration), and rationale.
+5. **Timeline:** event time or interval, source of the time, clock drift/uncertainty, location and independent corroboration.
+6. **Witness/interview records:** exact statement, speaker, question, interview time, claimed event time, confidence, inconsistencies and independent records that could verify the claim.
+7. **Training labels:** for fictional training cases only, the known solution label for each suspect. Keep labels in the offline training CSV, never in inference requests.
 
-- `src/App.tsx` — application flow and screen composition.
-- `src/game/types.ts` — shared case and gameplay types.
-- `src/game/caseData.ts` — authored case content.
-- `src/game/ml.ts` — local evidence-linked model.
-- `src/game/ml.test.ts` — model regression tests.
-- `src/index.css` — application styling.
-- `server.ts` — Express/Vite development and optional API server.
+For meaningful model training, we need many varied, independent fictional cases—not just the three existing stories. Each case needs several suspects, one known solution, supporting and exculpatory evidence, misleading clues and independently annotated feature values. Three stories are sufficient for functional tests, not for a credible trained classifier.
 
-## Security and data
+## Current stories
 
-No real-world personal or criminal data is used by the fictional case model. Browser investigation state is stored locally in the current browser profile; clearing site data removes saved progress.
+- Case 09 — The Ashcombe Murder
+- Case 14 — Blackwater Protocol
+- Last Train to Vesper
+
+The authored stories, suspect names and endings remain in the frontend. The Python model receives only submitted suspects, selected evidence and interview contradiction signals.
+
+## Scope and safety
+
+This is a fictional game and ML engineering demonstration, not real-world suspect assessment, policing or forensic decision-making. Do not upload real personal/criminal records, identifying information or private statements. Real-world data would require lawful authority, consent, privacy review and domain-expert oversight.
