@@ -12,24 +12,25 @@ A fictional, three-case detective anthology with a React investigation interface
 
 ## Run locally
 
-Terminal 1 — Python API:
+Install the dependencies once:
 
-\`\`\`bash
+```bash
 python -m venv .venv
-# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+# Windows PowerShell: .venv\Scripts\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
-pip install -e "backend[dev,advanced]"
-uvicorn backend.app:app --reload --port 8000
-\`\`\`
-
-Terminal 2 — React game:
-
-\`\`\`bash
+python -m pip install -e "backend[dev,advanced]"
 npm install
-npm run dev
-\`\`\`
+```
 
-Open the Vite URL shown in the terminal. The Python API health check is http://127.0.0.1:8000/health and API documentation is at http://127.0.0.1:8000/docs.
+Then start both services together from the repository root:
+
+```bash
+python dev.py
+```
+
+The launcher starts FastAPI first, waits until http://127.0.0.1:8000/health returns HTTP 200, and only then starts Vite. Press Ctrl+C to stop both processes. Open the Vite URL shown in the terminal. API documentation is at http://127.0.0.1:8000/docs.
+
+If you prefer separate terminals, run `uvicorn backend.app:app --reload --port 8000` in one and `npm run dev` in the other. The frontend's default API address is http://127.0.0.1:8000; override it with VITE_API_BASE_URL only if your backend uses a different address.
 
 ## Train and compare models
 

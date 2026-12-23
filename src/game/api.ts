@@ -56,6 +56,22 @@ export function buildAnalysisPayload(
   };
 }
 
+async function requestPythonApi(path: string, init: RequestInit): Promise<Response> {
+  const url = API_BASE.replace(/\/+$/, "") + path;
+  let response: Response;
+  try {
+    response = await fetch(url, init);
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error(
+        `Cannot reach the FastAPI backend at ${API_BASE}. Start it with \`python -m uvicorn backend.app:app --reload --port 8000\` or run \`python dev.py\` from the project root.`,
+      );
+    }
+    throw error;
+  }
+  return response;
+}
+
 export async function analyzeSuspects(
   game: Game,
   selectedClues: Clue[],
