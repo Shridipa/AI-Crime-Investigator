@@ -56,8 +56,14 @@ export function buildAnalysisPayload(
   };
 }
 
+function buildApiUrl(path: string): string {
+  let base = API_BASE;
+  while (base.endsWith("/")) base = base.slice(0, -1);
+  return `${base}${path}`;
+}
+
 async function requestPythonApi(path: string, init: RequestInit): Promise<Response> {
-  const url = API_BASE.replace(/\/+$/, "") + path;
+  const url = buildApiUrl(path);
   let response: Response;
   try {
     response = await fetch(url, init);
@@ -77,7 +83,7 @@ export async function analyzeSuspects(
   selectedClues: Clue[],
   answers: Record<string, InterviewPrompt[]>,
 ): Promise<AnalysisResponse> {
-  const response = await fetch(API_BASE.replace(/\/+$/, "") + "/api/v1/analyze", {
+  const response = await requestPythonApi("/api/v1/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(buildAnalysisPayload(game, selectedClues, answers)),
@@ -122,7 +128,7 @@ export async function reviewInterviewNotes(
       note: response.note,
     }));
   });
-  const response = await fetch(API_BASE.replace(/\/+$/, "") + "/api/v1/assistant/review", {
+  const response = await requestPythonApi("/api/v1/assistant/review", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
