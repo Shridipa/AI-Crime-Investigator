@@ -6,3 +6,19 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Python environment and tooling
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Private datasets and locally trained model artifacts
+backend/data/training.csv
+backend/data/raw/
+backend/data/processed/
+backend/models/*.joblib
+backend/models/*.pkl
+backend/models/*.json
+!backend/models/.gitkeep
