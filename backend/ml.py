@@ -11,7 +11,13 @@ import numpy as np
 import pandas as pd
 from sklearn.base import clone
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import balanced_accuracy_score, f1_score, precision_score, recall_score, roc_auc_score
+from sklearn.metrics import (
+    balanced_accuracy_score,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 from sklearn.model_selection import GroupKFold
 from sklearn.naive_bayes import GaussianNB
 
@@ -121,7 +127,7 @@ def _shap_feature_notes(bundle: dict[str, Any], frame: pd.DataFrame) -> list[str
                 pieces.append("SHAP reduces: " + ", ".join(negative))
             notes.append("Model contribution summary: " + "; ".join(pieces) + "." if pieces else "")
         return notes
-    except Exception:
+    except (ImportError, AttributeError, TypeError, ValueError, RuntimeError):
         # Evidence-name explanations remain available when optional SHAP is absent.
         return ["" for _ in range(len(frame))]
 
@@ -233,7 +239,7 @@ def train_and_compare(dataset_path: str | Path, output_dir: str | Path = MODEL_D
 
         predicted = (out_of_fold >= 0.5).astype(int)
         case_winners = []
-        for _, indices in frame.groupby("case_id").groups.items():
+        for indices in frame.groupby("case_id").groups.values():
             index_list = list(indices)
             winner = index_list[int(np.argmax(out_of_fold[index_list]))]
             case_winners.append(int(labels[winner] == 1))
@@ -263,7 +269,7 @@ def train_and_compare(dataset_path: str | Path, output_dir: str | Path = MODEL_D
         {
             "model": selected_model, "model_name": selected_name,
             "feature_columns": list(FEATURE_COLUMNS), "metrics": results[selected_name],
-            "case_count": int(frame["case_id"].nunique()), "row_count": int(len(frame)),
+            "case_count": int(frame["case_id"].nunique()), "row_count": len(frame),
         },
         output / "model_bundle.joblib",
     )

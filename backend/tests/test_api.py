@@ -4,12 +4,12 @@ import asyncio
 
 import pandas as pd
 import pytest
-from fastapi.testclient import TestClient
-from pydantic import ValidationError
 
 from backend.app import AnalysisRequest, app
 from backend.assistant import review_interviews
 from backend.ml import build_feature_rows, train_and_compare
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 client = TestClient(app)
 
