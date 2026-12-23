@@ -35,6 +35,33 @@ const API_BASE =
   (import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL ??
   "http://127.0.0.1:8000";
 
+function buildApiUrl(path: string): string {
+  let base = API_BASE;
+  while (base.endsWith("/")) base = base.slice(0, -1);
+  return `${base}${path}`;
+}
+
+async function requestPythonApi<T>(path: string, body: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(buildApiUrl(path), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Cannot reach the Python backend. Start it with `python dev.py` or configure VITE_API_BASE_URL.");
+  }
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    const detail = payload && typeof payload.detail === "string"
+      ? payload.detail
+      : "Python service returned an error.";
+    throw new Error(detail);
+  }
+  return (await response.json()) as T;
+}
+
 export function buildAnalysisPayload(
   game: Game,
   selectedClues: Clue[],
@@ -61,19 +88,10 @@ export async function analyzeSuspects(
   selectedClues: Clue[],
   answers: Record<string, InterviewPrompt[]>,
 ): Promise<AnalysisResponse> {
-  const response = await fetch(API_BASE.replace(/\/+$/, "") + "/api/v1/analyze", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(buildAnalysisPayload(game, selectedClues, answers)),
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    const detail = body && typeof body.detail === "string"
-      ? body.detail
-      : "Python analysis service is unavailable.";
-    throw new Error(detail);
-  }
-  return (await response.json()) as AnalysisResponse;
+  return requestPythonApi<AnalysisResponse>(
+    "/api/v1/analyze",
+    buildAnalysisPayload(game, selectedClues, answers),
+  );
 }
 
 
@@ -106,21 +124,9 @@ export async function reviewInterviewNotes(
       note: response.note,
     }));
   });
-  const response = await fetch(API_BASE.replace(/\/+$/, "") + "/api/v1/assistant/review", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      case_id: game.id,
-      evidence_titles: selectedClues.map((clue) => clue.title),
-      interviews,
-    }),
+  return requestPythonApi<AssistantReviewResponse>("/api/v1/assistant/review", {
+    case_id: game.id,
+    evidence_titles: selectedClues.map((clue) => clue.title),
+    interviews,
   });
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    const detail = body && typeof body.detail === "string"
-      ? body.detail
-      : "Python interview-review service is unavailable.";
-    throw new Error(detail);
-  }
-  return (await response.json()) as AssistantReviewResponse;
 }
