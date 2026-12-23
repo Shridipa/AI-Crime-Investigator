@@ -56,7 +56,6 @@ export function buildAnalysisPayload(
   };
 }
 
-async function requestPythonApi(path: string, init: RequestInit): Promise<Response> {
 function buildApiUrl(path: string): string {
   let base = API_BASE;
   while (base.endsWith("/")) base = base.slice(0, -1);
